@@ -1,0 +1,918 @@
+name: Build AG FLIX Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Generate AG FLIX Android Project
+        run: |
+          mkdir -p app/src/main/java/com/agflix/ott
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          mkdir -p app/src/main/res/xml
+
+          cat << 'EOF' > settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "AG FLIX"
+          include(":app")
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.enableJetifier=false
+          kotlin.code.style=official
+          EOF
+
+          cat << 'EOF' > build.gradle
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+              id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
+          }
+          EOF
+
+          cat << 'EOF' > app/build.gradle
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+          }
+
+          android {
+              namespace 'com.agflix.ott'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.agflix.ott"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0.0"
+              }
+
+              signingConfigs {
+                  release {
+                      storeFile file("../agflix-release.jks")
+                      storePassword "agflix_store_pass"
+                      keyAlias "agflix_key"
+                      keyPassword "agflix_store_pass"
+                  }
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                      shrinkResources false
+                      signingConfig signingConfigs.release
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+          }
+
+          dependencies {
+              implementation 'androidx.core:core-ktx:1.13.1'
+              implementation 'androidx.appcompat:appcompat:1.7.0'
+              implementation 'com.google.android.material:material:1.12.0'
+              implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+              implementation 'androidx.media3:media3-exoplayer:1.4.1'
+              implementation 'androidx.media3:media3-exoplayer-hls:1.4.1'
+              implementation 'androidx.media3:media3-ui:1.4.1'
+              implementation 'androidx.media3:media3-common:1.4.1'
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/res/xml/network_security_config.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <network-security-config>
+              <base-config cleartextTrafficPermitted="true" />
+          </network-security-config>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/colors.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="obsidian">#060A12</color>
+              <color name="surface">#0D1422</color>
+              <color name="aqua">#00E5B8</color>
+              <color name="cyan">#0EA5E9</color>
+              <color name="gold">#F5B841</color>
+              <color name="white">#FFFFFF</color>
+              <color name="muted">#94A3B8</color>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/styles.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.AgFlix" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+                  <item name="colorPrimary">@color/aqua</item>
+                  <item name="colorPrimaryVariant">@color/obsidian</item>
+                  <item name="colorOnPrimary">@color/obsidian</item>
+                  <item name="android:statusBarColor">@color/obsidian</item>
+                  <item name="android:navigationBarColor">@color/obsidian</item>
+                  <item name="android:windowBackground">@color/obsidian</item>
+              </style>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#060A12"
+                  android:pathData="M0,0h108v108h-108z" />
+              <path
+                  android:fillColor="#0E1C30"
+                  android:pathData="M54,10A44,44 0 1,1 53.99,10Z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher_foreground.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#00E5B8"
+                  android:pathData="M38,30 L76,54 L38,78 Z" />
+              <path
+                  android:fillColor="#0EA5E9"
+                  android:pathData="M38,54 L76,54 L38,78 Z" />
+              <path
+                  android:fillColor="#060A12"
+                  android:pathData="M46,43 L62,54 L46,65 Z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF
+
+          cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
+                  android:label="AG FLIX"
+                  android:networkSecurityConfig="@xml/network_security_config"
+                  android:usesCleartextTraffic="true"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.AgFlix">
+
+                  <activity
+                      android:name=".SplashActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="false"
+                      android:configChanges="orientation|screenSize|keyboardHidden" />
+
+                  <activity
+                      android:name=".PlayerActivity"
+                      android:exported="false"
+                      android:screenOrientation="sensorLandscape"
+                      android:configChanges="orientation|screenSize|keyboardHidden" />
+
+                  <activity
+                      android:name=".DownloadsActivity"
+                      android:exported="false"
+                      android:screenOrientation="portrait" />
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/agflix/ott/AppConfig.kt
+          package com.agflix.ott
+
+          object AppConfig {
+              const val BASE_URL = "https://ag-flix.onrender.com/app"
+              const val APP_SECRET_HEADER = "X-AGFLIX-APP"
+              const val APP_SECRET_TOKEN = "AGFLIX-NATIVE-KEY-9981"
+              const val CUSTOM_UA_TAG = "AGFLIX-ANDROID-APP/1.0"
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/agflix/ott/SplashActivity.kt
+          package com.agflix.ott
+
+          import android.content.Intent
+          import android.graphics.Color
+          import android.graphics.Typeface
+          import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
+          import android.view.Gravity
+          import android.view.animation.AlphaAnimation
+          import android.widget.ImageView
+          import android.widget.LinearLayout
+          import android.widget.ProgressBar
+          import android.widget.TextView
+          import androidx.appcompat.app.AppCompatActivity
+
+          class SplashActivity : AppCompatActivity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+
+                  val root = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      gravity = Gravity.CENTER
+                      setBackgroundColor(Color.parseColor("#060A12"))
+                      setPadding(48, 48, 48, 48)
+                  }
+
+                  val icon = ImageView(this).apply {
+                      setImageResource(R.drawable.ic_launcher_foreground)
+                      layoutParams = LinearLayout.LayoutParams(240, 240)
+                  }
+
+                  val title = TextView(this).apply {
+                      text = "AG FLIX"
+                      textSize = 34f
+                      setTextColor(Color.parseColor("#00E5B8"))
+                      typeface = Typeface.DEFAULT_BOLD
+                      letterSpacing = 0.14f
+                      gravity = Gravity.CENTER
+                  }
+
+                  val sub = TextView(this).apply {
+                      text = "Full HD Movies • Series • Live TV"
+                      textSize = 13f
+                      setTextColor(Color.parseColor("#94A3B8"))
+                      gravity = Gravity.CENTER
+                      setPadding(0, 12, 0, 40)
+                  }
+
+                  val loader = ProgressBar(this).apply {
+                      isIndeterminate = true
+                  }
+
+                  root.addView(icon)
+                  root.addView(title)
+                  root.addView(sub)
+                  root.addView(loader)
+                  setContentView(root)
+
+                  val fade = AlphaAnimation(0.2f, 1.0f).apply { duration = 700 }
+                  root.startAnimation(fade)
+
+                  Handler(Looper.getMainLooper()).postDelayed({
+                      startActivity(Intent(this, MainActivity::class.java))
+                      finish()
+                  }, 1100)
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/agflix/ott/MainActivity.kt
+          package com.agflix.ott
+
+          import android.annotation.SuppressLint
+          import android.app.DownloadManager
+          import android.content.Context
+          import android.content.Intent
+          import android.graphics.Bitmap
+          import android.graphics.Color
+          import android.net.Uri
+          import android.os.Bundle
+          import android.os.Environment
+          import android.view.Gravity
+          import android.view.View
+          import android.webkit.CookieManager
+          import android.webkit.JavascriptInterface
+          import android.webkit.WebChromeClient
+          import android.webkit.WebResourceError
+          import android.webkit.WebResourceRequest
+          import android.webkit.WebResourceResponse
+          import android.webkit.WebSettings
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+          import android.widget.Button
+          import android.widget.FrameLayout
+          import android.widget.LinearLayout
+          import android.widget.ProgressBar
+          import android.widget.TextView
+          import android.widget.Toast
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+          import java.io.ByteArrayInputStream
+
+          class MainActivity : AppCompatActivity() {
+
+              private lateinit var webView: WebView
+              private lateinit var swipeRefresh: SwipeRefreshLayout
+              private lateinit var loadingOverlay: LinearLayout
+              private lateinit var errorOverlay: LinearLayout
+              private var lastBackPress = 0L
+
+              private val blockedHosts = listOf(
+                  "doubleclick.net", "googlesyndication.com", "googleadservices.com",
+                  "adservice.google.com", "popads.net", "propellerads.com",
+                  "exoclick.com", "adsterra.com", "taboola.com", "outbrain.com"
+              )
+
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+
+                  val container = FrameLayout(this).apply {
+                      setBackgroundColor(Color.parseColor("#060A12"))
+                  }
+
+                  swipeRefresh = SwipeRefreshLayout(this).apply {
+                      setColorSchemeColors(Color.parseColor("#00E5B8"), Color.parseColor("#0EA5E9"))
+                      setProgressBackgroundColorSchemeColor(Color.parseColor("#0D1422"))
+                  }
+
+                  webView = WebView(this).apply {
+                      setBackgroundColor(Color.parseColor("#060A12"))
+                      settings.javaScriptEnabled = true
+                      settings.domStorageEnabled = true
+                      settings.databaseEnabled = true
+                      settings.mediaPlaybackRequiresUserGesture = false
+                      settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                      settings.cacheMode = WebSettings.LOAD_DEFAULT
+                      settings.userAgentString = settings.userAgentString + " " + AppConfig.CUSTOM_UA_TAG
+                      addJavascriptInterface(AgFlixJsBridge(this@MainActivity), "AgFlixBridge")
+                  }
+
+                  CookieManager.getInstance().setAcceptCookie(true)
+                  CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+
+                  loadingOverlay = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      gravity = Gravity.CENTER
+                      setBackgroundColor(Color.parseColor("#060A12"))
+                      addView(ProgressBar(this@MainActivity))
+                      addView(TextView(this@MainActivity).apply {
+                          text = "AG FLIX লোড হচ্ছে..."
+                          setTextColor(Color.parseColor("#00E5B8"))
+                          textSize = 14f
+                          setPadding(0, 24, 0, 0)
+                      })
+                  }
+
+                  errorOverlay = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      gravity = Gravity.CENTER
+                      visibility = View.GONE
+                      setBackgroundColor(Color.parseColor("#060A12"))
+                      setPadding(64, 64, 64, 64)
+                      addView(TextView(this@MainActivity).apply {
+                          text = "সার্ভার চালু হতে একটু সময় নিচ্ছে বা ইন্টারনেট সংযোগ নেই।"
+                          setTextColor(Color.WHITE)
+                          textSize = 15f
+                          gravity = Gravity.CENTER
+                          setPadding(0, 0, 0, 32)
+                      })
+                      addView(Button(this@MainActivity).apply {
+                          text = "আবার চেষ্টা করুন"
+                          setBackgroundColor(Color.parseColor("#00E5B8"))
+                          setTextColor(Color.parseColor("#060A12"))
+                          setOnClickListener {
+                              errorOverlay.visibility = View.GONE
+                              loadingOverlay.visibility = View.VISIBLE
+                              loadAgFlix()
+                          }
+                      })
+                  }
+
+                  webView.webChromeClient = WebChromeClient()
+                  webView.webViewClient = object : WebViewClient() {
+                      override fun shouldInterceptRequest(
+                          view: WebView?,
+                          request: WebResourceRequest?
+                      ): WebResourceResponse? {
+                          val host = request?.url?.host?.lowercase() ?: ""
+                          if (blockedHosts.any { host.contains(it) }) {
+                              return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+                          }
+                          return super.shouldInterceptRequest(view, request)
+                      }
+
+                      override fun shouldOverrideUrlLoading(
+                          view: WebView?,
+                          request: WebResourceRequest?
+                      ): Boolean {
+                          val url = request?.url?.toString() ?: return false
+                          if (url.startsWith("https://ag-flix.onrender.com")) {
+                              view?.loadUrl(url, mapOf(AppConfig.APP_SECRET_HEADER to AppConfig.APP_SECRET_TOKEN))
+                              return true
+                          }
+                          if (url.startsWith("http://") || url.startsWith("https://")) {
+                              startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                              return true
+                          }
+                          return false
+                      }
+
+                      override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                          super.onPageStarted(view, url, favicon)
+                          errorOverlay.visibility = View.GONE
+                      }
+
+                      override fun onPageFinished(view: WebView?, url: String?) {
+                          super.onPageFinished(view, url)
+                          swipeRefresh.isRefreshing = false
+                          loadingOverlay.visibility = View.GONE
+                      }
+
+                      override fun onReceivedError(
+                          view: WebView?,
+                          request: WebResourceRequest?,
+                          error: WebResourceError?
+                      ) {
+                          if (request?.isForMainFrame == true) {
+                              swipeRefresh.isRefreshing = false
+                              loadingOverlay.visibility = View.GONE
+                              errorOverlay.visibility = View.VISIBLE
+                          }
+                      }
+                  }
+
+                  swipeRefresh.setOnRefreshListener { webView.reload() }
+                  swipeRefresh.addView(webView)
+                  container.addView(swipeRefresh)
+                  container.addView(loadingOverlay)
+                  container.addView(errorOverlay)
+                  setContentView(container)
+
+                  loadAgFlix()
+              }
+
+              private fun loadAgFlix() {
+                  webView.loadUrl(
+                      AppConfig.BASE_URL,
+                      mapOf(AppConfig.APP_SECRET_HEADER to AppConfig.APP_SECRET_TOKEN)
+                  )
+              }
+
+              @Deprecated("Deprecated in Java")
+              override fun onBackPressed() {
+                  if (webView.canGoBack()) {
+                      webView.goBack()
+                  } else {
+                      val now = System.currentTimeMillis()
+                      if (now - lastBackPress < 2000) {
+                          super.onBackPressed()
+                      } else {
+                          lastBackPress = now
+                          Toast.makeText(this, "অ্যাপ বন্ধ করতে আবার ব্যাক চাপুন", Toast.LENGTH_SHORT).show()
+                      }
+                  }
+              }
+
+              inner class AgFlixJsBridge(private val ctx: Context) {
+                  @JavascriptInterface
+                  fun playVideo(url: String, title: String, streamType: String) {
+                      runOnUiThread {
+                          val intent = Intent(ctx, PlayerActivity::class.java).apply {
+                              putExtra("video_url", url)
+                              putExtra("video_title", title)
+                              putExtra("stream_type", streamType)
+                          }
+                          ctx.startActivity(intent)
+                      }
+                  }
+
+                  @JavascriptInterface
+                  fun downloadVideo(url: String, title: String) {
+                      runOnUiThread {
+                          try {
+                              val cleanName = title.replace(Regex("[^a-zA-Z0-9\\u0980-\\u09FF _-]"), "").trim().ifEmpty { "AG_FLIX_Video" }
+                              val ext = if (url.contains(".mp4", ignoreCase = true)) ".mp4" else ".mp4"
+                              val req = DownloadManager.Request(Uri.parse(url))
+                                  .setTitle("AG FLIX: $cleanName")
+                                  .setDescription("অফলাইন ডাউনলোড হচ্ছে...")
+                                  .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                  .setDestinationInExternalFilesDir(ctx, Environment.DIRECTORY_MOVIES, "$cleanName$ext")
+                              val dm = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                              dm.enqueue(req)
+                              Toast.makeText(ctx, "ডাউনলোড শুরু হয়েছে: $cleanName", Toast.LENGTH_SHORT).show()
+                          } catch (e: Exception) {
+                              Toast.makeText(ctx, "ডাউনলোড শুরু করা যায়নি: ${e.message}", Toast.LENGTH_SHORT).show()
+                          }
+                      }
+                  }
+
+                  @JavascriptInterface
+                  fun openDownloads() {
+                      runOnUiThread {
+                          ctx.startActivity(Intent(ctx, DownloadsActivity::class.java))
+                      }
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/agflix/ott/PlayerActivity.kt
+          package com.agflix.ott
+
+          import android.content.pm.ActivityInfo
+          import android.graphics.Color
+          import android.net.Uri
+          import android.os.Bundle
+          import android.view.Gravity
+          import android.view.View
+          import android.view.WindowManager
+          import android.widget.FrameLayout
+          import android.widget.LinearLayout
+          import android.widget.ProgressBar
+          import android.widget.TextView
+          import android.widget.Toast
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.view.WindowCompat
+          import androidx.core.view.WindowInsetsCompat
+          import androidx.core.view.WindowInsetsControllerCompat
+          import androidx.media3.common.MediaItem
+          import androidx.media3.common.PlaybackException
+          import androidx.media3.common.Player
+          import androidx.media3.exoplayer.ExoPlayer
+          import androidx.media3.ui.AspectRatioFrameLayout
+          import androidx.media3.ui.PlayerView
+
+          class PlayerActivity : AppCompatActivity() {
+
+              private var player: ExoPlayer? = null
+              private lateinit var playerView: PlayerView
+              private lateinit var spinner: ProgressBar
+              private var resizeIdx = 0
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                  hideSystemBars()
+
+                  val videoUrl = intent.getStringExtra("video_url") ?: ""
+                  val videoTitle = intent.getStringExtra("video_title") ?: "AG FLIX Player"
+
+                  val root = FrameLayout(this).apply {
+                      setBackgroundColor(Color.BLACK)
+                  }
+
+                  playerView = PlayerView(this).apply {
+                      layoutParams = FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.MATCH_PARENT,
+                          FrameLayout.LayoutParams.MATCH_PARENT
+                      )
+                      useController = true
+                      setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
+                  }
+
+                  spinner = ProgressBar(this).apply {
+                      layoutParams = FrameLayout.LayoutParams(120, 120, Gravity.CENTER)
+                  }
+
+                  val topBar = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setBackgroundColor(Color.parseColor("#88060A12"))
+                      setPadding(24, 18, 24, 18)
+                      layoutParams = FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.MATCH_PARENT,
+                          FrameLayout.LayoutParams.WRAP_CONTENT,
+                          Gravity.TOP
+                      )
+                  }
+
+                  val backBtn = TextView(this).apply {
+                      text = "←"
+                      textSize = 22f
+                      setTextColor(Color.parseColor("#00E5B8"))
+                      setPadding(16, 4, 24, 4)
+                      setOnClickListener { finish() }
+                  }
+
+                  val titleTv = TextView(this).apply {
+                      text = videoTitle
+                      textSize = 15f
+                      setTextColor(Color.WHITE)
+                      maxLines = 1
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                  }
+
+                  val aspectBtn = TextView(this).apply {
+                      text = "FIT"
+                      textSize = 12f
+                      setTextColor(Color.parseColor("#00E5B8"))
+                      setPadding(20, 10, 20, 10)
+                      setOnClickListener {
+                          val modes = listOf(
+                              AspectRatioFrameLayout.RESIZE_MODE_FIT to "FIT",
+                              AspectRatioFrameLayout.RESIZE_MODE_FILL to "FILL",
+                              AspectRatioFrameLayout.RESIZE_MODE_ZOOM to "ZOOM"
+                          )
+                          resizeIdx = (resizeIdx + 1) % modes.size
+                          playerView.resizeMode = modes[resizeIdx].first
+                          text = modes[resizeIdx].second
+                      }
+                  }
+
+                  val rotateBtn = TextView(this).apply {
+                      text = "⟳"
+                      textSize = 18f
+                      setTextColor(Color.WHITE)
+                      setPadding(20, 4, 12, 4)
+                      setOnClickListener {
+                          requestedOrientation = if (requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT) {
+                              ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                          } else {
+                              ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                          }
+                      }
+                  }
+
+                  topBar.addView(backBtn)
+                  topBar.addView(titleTv)
+                  topBar.addView(aspectBtn)
+                  topBar.addView(rotateBtn)
+
+                  root.addView(playerView)
+                  root.addView(spinner)
+                  root.addView(topBar)
+                  setContentView(root)
+
+                  if (videoUrl.isEmpty()) {
+                      Toast.makeText(this, "ভিডিও লিংক পাওয়া যায়নি।", Toast.LENGTH_SHORT).show()
+                      finish()
+                      return
+                  }
+
+                  player = ExoPlayer.Builder(this).build().also { exo ->
+                      playerView.player = exo
+                      exo.addListener(object : Player.Listener {
+                          override fun onPlaybackStateChanged(state: Int) {
+                              spinner.visibility = if (state == Player.STATE_BUFFERING) View.VISIBLE else View.GONE
+                          }
+                          override fun onPlayerError(error: PlaybackException) {
+                              spinner.visibility = View.GONE
+                              Toast.makeText(this@PlayerActivity, "স্ট্রিম লোড হয়নি: ${error.errorCodeName}", Toast.LENGTH_LONG).show()
+                          }
+                      })
+                      val item = MediaItem.fromUri(Uri.parse(videoUrl))
+                      exo.setMediaItem(item)
+                      exo.prepare()
+                      exo.playWhenReady = true
+                  }
+              }
+
+              private fun hideSystemBars() {
+                  WindowCompat.setDecorFitsSystemWindows(window, false)
+                  val ctrl = WindowInsetsControllerCompat(window, window.decorView)
+                  ctrl.hide(WindowInsetsCompat.Type.systemBars())
+                  ctrl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+              }
+
+              override fun onStop() {
+                  super.onStop()
+                  player?.pause()
+              }
+
+              override fun onDestroy() {
+                  super.onDestroy()
+                  player?.release()
+                  player = null
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/agflix/ott/DownloadsActivity.kt
+          package com.agflix.ott
+
+          import android.content.Intent
+          import android.graphics.Color
+          import android.graphics.Typeface
+          import android.net.Uri
+          import android.os.Bundle
+          import android.os.Environment
+          import android.view.Gravity
+          import android.widget.LinearLayout
+          import android.widget.ScrollView
+          import android.widget.TextView
+          import android.widget.Toast
+          import androidx.appcompat.app.AppCompatActivity
+          import java.io.File
+
+          class DownloadsActivity : AppCompatActivity() {
+
+              private lateinit var listBox: LinearLayout
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+
+                  val root = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setBackgroundColor(Color.parseColor("#060A12"))
+                      setPadding(32, 48, 32, 32)
+                  }
+
+                  val header = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setPadding(0, 0, 0, 28)
+                  }
+
+                  val back = TextView(this).apply {
+                      text = "←  "
+                      textSize = 22f
+                      setTextColor(Color.parseColor("#00E5B8"))
+                      setOnClickListener { finish() }
+                  }
+
+                  val title = TextView(this).apply {
+                      text = "অফলাইন ডাউনলোডস"
+                      textSize = 20f
+                      typeface = Typeface.DEFAULT_BOLD
+                      setTextColor(Color.WHITE)
+                  }
+
+                  header.addView(back)
+                  header.addView(title)
+                  root.addView(header)
+
+                  val scroll = ScrollView(this)
+                  listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                  scroll.addView(listBox)
+                  root.addView(scroll)
+                  setContentView(root)
+
+                  refreshFiles()
+              }
+
+              private fun refreshFiles() {
+                  listBox.removeAllViews()
+                  val dir = getExternalFilesDir(Environment.DIRECTORY_MOVIES)
+                  val files = dir?.listFiles()?.filter { it.isFile }?.sortedByDescending { it.lastModified() } ?: emptyList()
+
+                  if (files.isEmpty()) {
+                      listBox.addView(TextView(this).apply {
+                          text = "এখনো কোনো ভিডিও ডাউনলোড করা হয়নি।"
+                          setTextColor(Color.parseColor("#94A3B8"))
+                          textSize = 14f
+                          setPadding(8, 32, 8, 8)
+                      })
+                      return
+                  }
+
+                  for (f in files) {
+                      listBox.addView(buildFileCard(f))
+                  }
+              }
+
+              private fun buildFileCard(file: File): LinearLayout {
+                  val card = LinearLayout(this).apply {
+                      orientation = LinearLayout.HORIZONTAL
+                      gravity = Gravity.CENTER_VERTICAL
+                      setBackgroundColor(Color.parseColor("#0D1422"))
+                      setPadding(28, 24, 24, 24)
+                      val lp = LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT,
+                          LinearLayout.LayoutParams.WRAP_CONTENT
+                      )
+                      lp.setMargins(0, 0, 0, 18)
+                      layoutParams = lp
+                  }
+
+                  val sizeMb = String.format("%.1f MB", file.length() / (1024.0 * 1024.0))
+                  val info = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                      addView(TextView(this@DownloadsActivity).apply {
+                          text = file.name
+                          setTextColor(Color.WHITE)
+                          textSize = 14f
+                          typeface = Typeface.DEFAULT_BOLD
+                      })
+                      addView(TextView(this@DownloadsActivity).apply {
+                          text = "$sizeMb • অফলাইন প্লে"
+                          setTextColor(Color.parseColor("#00E5B8"))
+                          textSize = 12f
+                      })
+                      setOnClickListener {
+                          val i = Intent(this@DownloadsActivity, PlayerActivity::class.java).apply {
+                              putExtra("video_url", Uri.fromFile(file).toString())
+                              putExtra("video_title", file.nameWithoutExtension)
+                          }
+                          startActivity(i)
+                      }
+                  }
+
+                  val del = TextView(this).apply {
+                      text = "মুছুন"
+                      setTextColor(Color.parseColor("#FB7185"))
+                      textSize = 13f
+                      setPadding(20, 12, 12, 12)
+                      setOnClickListener {
+                          file.delete()
+                          Toast.makeText(this@DownloadsActivity, "মুছে ফেলা হয়েছে", Toast.LENGTH_SHORT).show()
+                          refreshFiles()
+                      }
+                  }
+
+                  card.addView(info)
+                  card.addView(del)
+                  return card
+              }
+          }
+          EOF
+
+      - name: Generate Release Keystore
+        run: |
+          keytool -genkey -v \
+            -keystore agflix-release.jks \
+            -alias agflix_key \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass agflix_store_pass \
+            -keypass agflix_store_pass \
+            -dname "CN=AG FLIX, OU=OTT, O=AG FLIX, L=Dhaka, S=Dhaka, C=BD"
+
+      - name: Build Signed Release APK
+        run: |
+          gradle assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk AG-FLIX-v1.0.0.apk
+          ls -lh AG-FLIX-v1.0.0.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AG-FLIX-v1.0.0-APK
+          path: AG-FLIX-v1.0.0.apk
+
+      - name: Publish GitHub Release with Direct APK Link
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: AG FLIX v1.0.0 Official APK
+          body: Official signed Android APK for AG FLIX OTT Streaming App.
+          files: AG-FLIX-v1.0.0.apk
